@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Date Night">
+<meta name="theme-color" content="#1a0b12">
+<title>Date Night</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,system-ui,sans-serif;background:#1a0b12;color:#fbeaf0;min-height:100vh;padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 20px);display:flex;flex-direction:column}
+h1{font-size:28px;font-weight:600;text-align:center;margin:8px 0 4px}
+.sub{text-align:center;color:#ed93b1;font-size:14px;margin-bottom:18px}
+.names{display:flex;gap:8px;margin-bottom:16px}
+.names input{flex:1;min-width:0;height:42px;border-radius:12px;border:1px solid #72243e;background:#2c1420;color:#fbeaf0;padding:0 12px;font-size:16px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:18px}
+.pill{font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid #72243e;background:transparent;color:#f4c0d1}
+.pill.on{background:#d4537e;border-color:#d4537e;color:#fff}
+.card{flex:1;min-height:320px;border-radius:24px;background:#2c1420;border:1px solid #72243e;padding:26px 24px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .4s cubic-bezier(.2,1.5,.4,1),opacity .2s}
+.card.pop{transform:scale(.85) rotate(-5deg);opacity:0}
+.top{display:flex;justify-content:space-between;align-items:center}
+.tag{font-size:13px;padding:5px 12px;border-radius:999px;background:#4b1528;color:#f4c0d1}
+.heat{font-size:18px;color:#ff5a7a;letter-spacing:2px}
+.text{font-family:Georgia,serif;font-size:26px;line-height:1.4;margin:24px 0}
+.turn{font-size:14px;color:#ed93b1}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+button.b{height:54px;border-radius:16px;border:none;font-size:16px;font-weight:600}
+.draw{background:#d4537e;color:#fff}
+.skip{background:#2c1420;color:#f4c0d1;border:1px solid #72243e!important}
+.row{display:flex;align-items:center;gap:12px;margin-top:16px;font-size:14px;color:#ed93b1}
+input[type=range]{flex:1;accent-color:#d4537e}
+.info{text-align:center;font-size:12px;color:#99536b;margin-top:14px}
+</style>
+</head>
+<body>
+<h1>Date Night</h1>
+<p class="sub">Tap the card. No backing out.</p>
+<div class="names"><input id="p1" placeholder="Your name"><input id="p2" placeholder="Their name"></div>
+<div class="pills" id="pills"></div>
+<div class="card" id="card" onclick="draw()">
+  <div class="top"><span class="tag" id="tag">Ready?</span><span class="heat" id="heat"></span></div>
+  <p class="text" id="text">Loading cards...</p>
+  <p class="turn" id="turn"></p>
+</div>
+<div class="btns">
+  <button class="b draw" onclick="draw()">Draw card</button>
+  <button class="b skip" onclick="skip()">Pass (forfeit)</button>
+</div>
+<div class="row"><span>Heat</span><input type="range" id="mx" min="1" max="3" step="1" value="3"><span id="mxo" style="min-width:56px;color:#ff5a7a"></span></div>
+<p class="info" id="info"></p>
+<script>
+let D={},G=[],sel=new Set(),last="",n=0,used=new Set();
+const L=["","Sweet","Spicy","Steamy"];
+function parse(txt){
+  const out={};let cur=null;
+  txt.split(/\r?\n/).forEach(raw=>{
+    const line=raw.trim();
+    if(!line||line.startsWith("//"))return;
+    const t=line.match(/^\[(.+)\]$/);
+    if(t){cur=t[1].trim();if(!out[cur])out[cur]=[];return}
+    if(!cur)return;
+    let heat=1,text=line.replace(/^[-*•]\s*/,"");
+    const h=text.match(/\((sweet|spicy|steamy)\)\s*$/i);
+    if(h){heat={sweet:1,spicy:2,steamy:3}[h[1].toLowerCase()];text=text.slice(0,h.index).trim()}
+    if(text)out[cur].push([heat,text]);
+  });
+  Object.keys(out).forEach(k=>{if(!out[k].length)delete out[k]});
+  return out;
+}
+function setup(txt,note){
+  D=parse(txt);G=Object.keys(D);sel=new Set(G);used.clear();rp();
+  const total=G.reduce((a,g)=>a+D[g].length,0);
+  document.getElementById('text').textContent=total?"Tap to draw your first card together.":"No cards found. Check cards.txt.";
+  document.getElementById('info').textContent=total+" cards in "+G.length+" topics"+(note||"");
+}
+async function load(){
+  try{
+    const r=await fetch("cards.txt?t="+Date.now(),{cache:"no-store"});
+    if(!r.ok)throw 0;
+    const txt=await r.text();
+    try{localStorage.setItem("cards",txt)}catch(e){}
+    setup(txt);
+  }catch(e){
+    let saved=null;try{saved=localStorage.getItem("cards")}catch(x){}
+    if(saved)setup(saved," (offline copy)");
+    else document.getElementById('text').textContent="Couldn't load cards. Check your internet and try again.";
+  }
+}
+const pills=document.getElementById('pills');
+function rp(){pills.innerHTML="";["All",...G].forEach(g=>{const b=document.createElement('button');const all=sel.size===G.length;b.className="pill"+((g==="All"&&all)||(g!=="All"&&!all&&sel.has(g))?" on":"");b.textContent=g;b.onclick=()=>{if(g==="All")sel=new Set(G);else if(sel.size===G.length)sel=new Set([g]);else if(sel.has(g)){sel.delete(g);if(!sel.size)sel=new Set(G)}else sel.add(g);rp()};pills.appendChild(b)})}
+const mx=document.getElementById('mx'),mo=document.getElementById('mxo');
+mx.oninput=()=>mo.textContent=L[mx.value];mo.textContent=L[mx.value];
+function draw(pre){
+  const max=+mx.value;let pool=[];
+  sel.forEach(g=>(D[g]||[]).forEach(c=>{if(c[0]<=max)pool.push([g,c[0],c[1]])}));
+  if(!pool.length){document.getElementById('text').textContent="No cards at this heat. Turn it up.";return}
+  let fresh=pool.filter(p=>!used.has(p[2]));
+  if(!fresh.length){used.clear();fresh=pool}
+  if(fresh.length>1)fresh=fresh.filter(p=>p[2]!==last);
+  const c=document.getElementById('card');c.classList.add('pop');
+  setTimeout(()=>{
+    const p=fresh[Math.floor(Math.random()*fresh.length)];last=p[2];used.add(p[2]);
+    const a=document.getElementById('p1').value||"Player 1",b=document.getElementById('p2').value||"Player 2";
+    document.getElementById('tag').textContent=p[0];
+    document.getElementById('heat').textContent="♥".repeat(p[1]);
+    document.getElementById('text').textContent=(pre||"")+p[2];
+    document.getElementById('turn').textContent=(n%2===0?a:b)+"'s turn";n++;
+    if(navigator.vibrate)navigator.vibrate(30);
+    c.classList.remove('pop');
+  },200);
+}
+function skip(){draw("Passed? Forfeit: give a kiss first. Then: ")}
+load();
+</script>
+</body>
+</html>
