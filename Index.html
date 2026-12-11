@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Date Night">
+<meta name="theme-color" content="#1a0b12">
+<title>Date Night</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,system-ui,sans-serif;background:#1a0b12;color:#fbeaf0;min-height:100vh;padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 20px);display:flex;flex-direction:column}
+h1{font-size:28px;font-weight:600;text-align:center;margin:8px 0 4px}
+.sub{text-align:center;color:#ed93b1;font-size:14px;margin-bottom:18px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:18px}
+.pill{font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid #72243e;background:transparent;color:#f4c0d1}
+.pill.on{background:#d4537e;border-color:#d4537e;color:#fff}
+.card{flex:1;min-height:340px;border-radius:24px;background:#2c1420;border:1px solid #72243e;padding:26px 24px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .4s cubic-bezier(.2,1.5,.4,1),opacity .2s}
+.card.pop{transform:scale(.85) rotate(-5deg);opacity:0}
+.top{display:flex;justify-content:space-between;align-items:center}
+.tag{font-size:13px;padding:5px 12px;border-radius:999px;background:#4b1528;color:#f4c0d1}
+.heat{font-size:18px;color:#ff5a7a;letter-spacing:2px}
+.text{font-family:Georgia,serif;font-size:26px;line-height:1.4;margin:24px 0}
+.turn{font-size:14px;color:#ed93b1}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+button.b{height:54px;border-radius:16px;border:none;font-size:16px;font-weight:600}
+.draw{background:#d4537e;color:#fff}
+.skip{background:#2c1420;color:#f4c0d1;border:1px solid #72243e!important}
+.row{display:flex;align-items:center;gap:12px;margin-top:16px;font-size:14px;color:#ed93b1}
+input[type=range]{flex:1;accent-color:#d4537e}
+.names{display:flex;gap:8px;margin-bottom:16px}
+.names input{flex:1;height:42px;border-radius:12px;border:1px solid #72243e;background:#2c1420;color:#fbeaf0;padding:0 12px;font-size:15px}
+</style>
+</head>
+<body>
+<h1>Date Night</h1>
+<p class="sub">Tap the card. No backing out.</p>
+<div class="names"><input id="p1" placeholder="Your name"><input id="p2" placeholder="Their name"></div>
+<div class="pills" id="pills"></div>
+<div class="card" id="card" onclick="draw()">
+  <div class="top"><span class="tag" id="tag">Ready?</span><span class="heat" id="heat"></span></div>
+  <p class="text" id="text">Tap to draw your first card together.</p>
+  <p class="turn" id="turn"></p>
+</div>
+<div class="btns">
+  <button class="b draw" onclick="draw()">Draw card</button>
+  <button class="b skip" onclick="skip()">Pass (forfeit)</button>
+</div>
+<div class="row"><span>Heat</span><input type="range" id="mx" min="1" max="3" step="1" value="3"><span id="mxo" style="min-width:56px;color:#ff5a7a"></span></div>
+<script>
+const D={
+"Flirty":[[1,"Tell your partner the exact moment you first fancied them."],[1,"Describe your partner using only three words. Make them count."],[1,"Hold eye contact for 30 seconds without laughing. Loser does the next dare."],[2,"Send your partner a flirty text even though they're right next to you."],[1,"Give your partner your cheesiest pickup line. They rate it out of 10."],[2,"Whisper the most attractive thing about them right into their ear."],[1,"Recreate your first date in one minute of acting."],[2,"Show your partner the photo of them you secretly find hottest."]],
+"Truth":[[1,"What did you think the very first time you saw me?"],[2,"What's something I do that drives you wild without me realising?"],[2,"Where's the most daring place you'd want to kiss me?"],[3,"What's one thing you've always wanted to try with me but never asked?"],[2,"What outfit of mine do you love the most?"],[3,"What's your favourite memory of us behind closed doors?"],[1,"What's one thing that makes you feel most loved by me?"],[3,"Describe your perfect night with me in five words."],[2,"What's a dream you've had about me that you never told me?"]],
+"Dares":[[2,"Kiss your partner somewhere other than their lips. They pick where."],[2,"Give your partner a 2 minute massage anywhere they choose."],[3,"Remove one item of your partner's clothing, using only your teeth."],[2,"Slow dance together to the next song that comes on."],[3,"Blindfold your partner and kiss them in three unexpected places."],[2,"Trace a secret word on your partner's back. If they guess it, you owe them a kiss."],[3,"Give your partner a 30 second lap dance."],[2,"Kiss your partner for 20 seconds without using your hands."],[3,"Swap one item of clothing for the rest of the game."]],
+"Would you rather":[[1,"Would you rather a fancy dinner date or a cosy night in?"],[2,"Would you rather be kissed slowly or passionately?"],[3,"Would you rather be in control tonight or let me take the lead?"],[2,"Would you rather a steamy shower together or a candlelit bath?"],[2,"Would you rather a weekend away in a cabin or a hotel in the city?"],[3,"Would you rather be blindfolded or be the one doing the blindfolding?"],[2,"Would you rather a morning or a late-night rendezvous?"]],
+"Fantasies":[[2,"Describe a dream date where money doesn't matter."],[3,"Tell me a fantasy you've had about us. Details encouraged."],[3,"Pick one fantasy for us to try before the end of the month."],[2,"If we were strangers meeting at a bar, how would you seduce me?"],[3,"Name a role-play scenario you'd actually want to try."],[2,"Where in the world would you most want to have a wild night with me?"],[3,"Write down one secret desire. Your partner gets to read it later tonight."]],
+"Romantic":[[1,"Tell me three things you love about me that aren't physical."],[1,"What's a moment with me you'll never forget?"],[1,"Hold hands and tell your partner what you're most looking forward to with them."],[2,"Kiss your partner like it's the last scene of a romance film."],[1,"Name a song that reminds you of us and play it now."],[1,"Finish this sentence: I knew I was falling for you when..."],[2,"Plan your next date together right now, in 60 seconds."]]
+};
+const G=Object.keys(D);let sel=new Set(G),last="",n=0;
+const pills=document.getElementById('pills');
+function rp(){pills.innerHTML="";["All",...G].forEach(g=>{const b=document.createElement('button');const all=sel.size===G.length;b.className="pill"+((g==="All"&&all)||(g!=="All"&&!all&&sel.has(g))?" on":"");b.textContent=g;b.onclick=()=>{if(g==="All")sel=new Set(G);else if(sel.size===G.length)sel=new Set([g]);else if(sel.has(g)){sel.delete(g);if(!sel.size)sel=new Set(G)}else sel.add(g);rp()};pills.appendChild(b)})}
+rp();
+const mx=document.getElementById('mx'),mo=document.getElementById('mxo'),L=["","Sweet","Spicy","Steamy"];
+mx.oninput=()=>mo.textContent=L[mx.value];mo.textContent=L[mx.value];
+function draw(pre){const max=+mx.value;let pool=[];sel.forEach(g=>D[g].forEach(c=>{if(c[0]<=max)pool.push([g,c[0],c[1]])}));if(pool.length>1)pool=pool.filter(p=>p[2]!==last);
+const c=document.getElementById('card');c.classList.add('pop');
+setTimeout(()=>{if(!pool.length){document.getElementById('text').textContent="No cards at this heat. Turn it up.";c.classList.remove('pop');return}
+const p=pool[Math.floor(Math.random()*pool.length)];last=p[2];
+const a=document.getElementById('p1').value||"Player 1",b=document.getElementById('p2').value||"Player 2";
+document.getElementById('tag').textContent=p[0];
+document.getElementById('heat').textContent="♥".repeat(p[1]);
+document.getElementById('text').textContent=(pre||"")+p[2];
+document.getElementById('turn').textContent=(n%2===0?a:b)+"'s turn";n++;
+if(navigator.vibrate)navigator.vibrate(30);
+c.classList.remove('pop')},200)}
+function skip(){draw("Passed? Forfeit: give a kiss first. Then: ")}
+</script>
+</body>
+</html>
